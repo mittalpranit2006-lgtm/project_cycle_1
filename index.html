@@ -1,0 +1,1526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MyTube — Private Media Cloud</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-void: #0d0d0d;
+    --bg-base: #111111;
+    --bg-surface: #181818;
+    --bg-elevated: #1f1f1f;
+    --bg-hover: #242424;
+    --bg-card: #161616;
+    --border: rgba(255,255,255,0.07);
+    --border-mid: rgba(255,255,255,0.12);
+    --accent: #e8593a;
+    --accent-dim: rgba(232,89,58,0.15);
+    --accent-hover: #f0623f;
+    --text-primary: #f0ece6;
+    --text-secondary: #888480;
+    --text-muted: #555250;
+    --nav-blur: rgba(13,13,13,0.85);
+    --radius-sm: 10px;
+    --radius-md: 14px;
+    --radius-lg: 20px;
+    --radius-xl: 28px;
+    --shadow-card: 0 2px 20px rgba(0,0,0,0.4);
+    --shadow-float: 0 8px 40px rgba(0,0,0,0.6);
+    --transition: 180ms ease-out;
+    --font-body: 'DM Sans', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--font-body);
+    background: var(--bg-void);
+    color: var(--text-primary);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── PAGES ── */
+  .page { display: none; min-height: 100vh; }
+  .page.active { display: block; }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    height: 64px;
+    background: var(--nav-blur);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center;
+    padding: 0 40px;
+    gap: 0;
+  }
+  .nav-logo {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 16px; font-weight: 600; letter-spacing: -0.3px;
+    color: var(--text-primary); cursor: pointer; margin-right: 40px;
+    text-decoration: none;
+  }
+  .nav-logo-icon {
+    width: 32px; height: 32px; background: var(--accent);
+    border-radius: 9px; display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+  .nav-links { display: flex; align-items: center; gap: 4px; flex: 1; }
+  .nav-link {
+    padding: 8px 16px; border-radius: 10px; font-size: 14px; font-weight: 500;
+    color: var(--text-secondary); cursor: pointer; transition: all var(--transition);
+    display: flex; align-items: center; gap: 7px; border: none; background: none;
+    text-decoration: none;
+  }
+  .nav-link:hover { color: var(--text-primary); background: var(--bg-elevated); }
+  .nav-link.active {
+    color: var(--text-primary); background: var(--accent);
+  }
+  .nav-link.active svg path, .nav-link.active svg rect, .nav-link.active svg circle { stroke: white; }
+  .nav-right { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+  .avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg, #e8593a, #c9412a);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+
+  /* ── PAGE CONTENT ── */
+  .page-content { padding-top: 64px; }
+  .container { max-width: 1200px; margin: 0 auto; padding: 0 40px; }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 20px; border-radius: var(--radius-sm);
+    font-size: 14px; font-weight: 500; cursor: pointer;
+    transition: all var(--transition); border: none; font-family: var(--font-body);
+  }
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); }
+  .btn-ghost { background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: var(--bg-hover); }
+  .btn-sm { padding: 7px 14px; font-size: 13px; }
+  .btn-danger { color: var(--accent); background: transparent; border: none; font-size: 14px; font-weight: 500; cursor: pointer; }
+
+  /* ── CARDS ── */
+  .media-card {
+    border-radius: var(--radius-md); overflow: hidden;
+    background: var(--bg-card); cursor: pointer;
+    transition: transform var(--transition), box-shadow var(--transition);
+    position: relative;
+  }
+  .media-card:hover { transform: scale(1.02); box-shadow: var(--shadow-float); }
+  .media-thumb {
+    width: 100%; aspect-ratio: 16/9; object-fit: cover;
+    background: var(--bg-surface);
+    display: flex; align-items: center; justify-content: center;
+    position: relative; overflow: hidden;
+  }
+  .media-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .thumb-placeholder {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px; opacity: 0.3;
+  }
+  .duration-badge {
+    position: absolute; bottom: 8px; right: 8px;
+    background: rgba(0,0,0,0.75); color: white;
+    font-size: 12px; font-weight: 500; padding: 3px 7px;
+    border-radius: 6px; display: flex; align-items: center; gap: 4px;
+  }
+  .lock-badge {
+    position: absolute; top: 8px; right: 8px;
+    width: 28px; height: 28px; border-radius: 8px;
+    background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center;
+  }
+  .card-meta { padding: 12px; }
+  .card-title { font-size: 14px; font-weight: 500; color: var(--text-primary); margin-bottom: 3px; }
+  .card-sub { font-size: 12px; color: var(--text-muted); }
+
+  /* ── SECTION HEADERS ── */
+  .section-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .section-title { font-size: 18px; font-weight: 600; letter-spacing: -0.3px; }
+  .view-all { font-size: 13px; color: var(--text-secondary); cursor: pointer; transition: color var(--transition); }
+  .view-all:hover { color: var(--accent); }
+
+  /* ── GRID ── */
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+
+  /* ── SECTION ── */
+  .section { padding: 36px 0; }
+  .section + .section { border-top: 1px solid var(--border); }
+
+  /* ── SVG ICONS ── */
+  svg { flex-shrink: 0; }
+
+  /* ============================================================
+     PAGE: HOME
+  ============================================================ */
+  .hero-banner {
+    width: 100%; height: 440px; border-radius: var(--radius-xl);
+    overflow: hidden; position: relative; cursor: pointer;
+    margin-top: 32px;
+  }
+  .hero-bg {
+    width: 100%; height: 100%;
+    background: linear-gradient(135deg, #1a1208 0%, #0d1a0d 40%, #0d0d1a 100%);
+    position: relative; overflow: hidden;
+  }
+  .hero-bg::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="%23c8a96e" stop-opacity="0.3"/><stop offset="0.5" stop-color="%2345624a" stop-opacity="0.4"/><stop offset="1" stop-color="%23223366" stop-opacity="0.2"/></linearGradient></defs><rect width="800" height="440" fill="url(%23g)"/><ellipse cx="600" cy="200" rx="300" ry="200" fill="%23a87c3a" opacity="0.08"/></svg>') center/cover;
+  }
+  .hero-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.2) 60%, transparent 100%);
+  }
+  .hero-content {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    padding: 40px 48px;
+  }
+  .hero-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 500; color: var(--accent);
+    margin-bottom: 12px; letter-spacing: 0.5px; text-transform: uppercase;
+  }
+  .hero-title { font-size: 44px; font-weight: 600; letter-spacing: -1px; line-height: 1.1; margin-bottom: 12px; }
+  .hero-desc { font-size: 15px; color: rgba(240,236,230,0.75); margin-bottom: 24px; max-width: 520px; line-height: 1.6; }
+  .hero-mountain {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 55%;
+    background: linear-gradient(to top, rgba(30,20,10,0.6), transparent);
+  }
+
+  /* ── CONTINUE WATCHING ── */
+  .cw-card {
+    border-radius: var(--radius-md); overflow: hidden;
+    background: var(--bg-card); cursor: pointer;
+    transition: transform var(--transition);
+    position: relative;
+  }
+  .cw-card:hover { transform: scale(1.02); }
+  .progress-bar {
+    position: absolute; bottom: 0; left: 0;
+    height: 3px; background: var(--accent);
+    border-radius: 2px;
+  }
+
+  /* ── COLLECTIONS ── */
+  .collection-card {
+    border-radius: var(--radius-lg); overflow: hidden;
+    position: relative; cursor: pointer; aspect-ratio: 16/9;
+    transition: transform var(--transition);
+  }
+  .collection-card:hover { transform: scale(1.02); }
+  .collection-bg {
+    width: 100%; height: 100%;
+    background: var(--bg-surface);
+  }
+  .collection-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(to top, rgba(0,0,0,0.75) 0%, transparent 60%);
+    display: flex; align-items: flex-end; padding: 20px;
+  }
+  .collection-title { font-size: 16px; font-weight: 600; }
+
+  /* ── PRIVATE VAULT ── */
+  .vault-card {
+    border-radius: var(--radius-md); overflow: hidden;
+    position: relative; aspect-ratio: 16/9; cursor: pointer;
+    transition: transform var(--transition);
+  }
+  .vault-card:hover { transform: scale(1.02); }
+  .vault-add {
+    border: 2px dashed var(--border-mid); border-radius: var(--radius-md);
+    aspect-ratio: 16/9; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 8px;
+    cursor: pointer; transition: all var(--transition);
+    color: var(--text-muted); font-size: 13px;
+  }
+  .vault-add:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ============================================================
+     PAGE: LOGIN
+  ============================================================ */
+  #page-login {
+    display: none; min-height: 100vh;
+    background: var(--bg-void);
+  }
+  #page-login.active { display: flex; }
+  .login-left {
+    flex: 1; position: relative; overflow: hidden;
+    background: linear-gradient(160deg, #1a0f05 0%, #0d0d0d 50%, #05101a 100%);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .login-left-content {
+    position: relative; z-index: 1; padding: 60px;
+    max-width: 460px;
+  }
+  .login-left::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 30% 60%, rgba(232,89,58,0.08), transparent 60%),
+                radial-gradient(ellipse at 70% 20%, rgba(100,60,20,0.1), transparent 50%);
+  }
+  .login-art-title {
+    font-size: 48px; font-weight: 600; letter-spacing: -2px;
+    line-height: 1.1; color: var(--text-primary);
+    margin-bottom: 20px;
+  }
+  .login-art-title span { color: var(--accent); }
+  .login-art-desc { font-size: 15px; color: var(--text-secondary); line-height: 1.7; }
+  .login-right {
+    width: 480px; display: flex; align-items: center; justify-content: center;
+    padding: 60px 48px;
+    border-left: 1px solid var(--border);
+  }
+  .auth-form { width: 100%; max-width: 360px; }
+  .auth-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 36px; }
+  .auth-logo-icon {
+    width: 36px; height: 36px; background: var(--accent);
+    border-radius: 10px; display: flex; align-items: center; justify-content: center;
+  }
+  .auth-logo-text { font-size: 18px; font-weight: 600; }
+  .auth-title { font-size: 26px; font-weight: 600; letter-spacing: -0.5px; margin-bottom: 6px; }
+  .auth-sub { font-size: 14px; color: var(--text-secondary); margin-bottom: 28px; }
+  .form-group { margin-bottom: 16px; }
+  .form-label { font-size: 13px; font-weight: 500; color: var(--text-secondary); margin-bottom: 8px; display: block; }
+  .form-input {
+    width: 100%; padding: 12px 16px; border-radius: var(--radius-sm);
+    background: var(--bg-elevated); border: 1px solid var(--border);
+    color: var(--text-primary); font-size: 14px; font-family: var(--font-body);
+    transition: border-color var(--transition); outline: none;
+  }
+  .form-input:focus { border-color: var(--accent); }
+  .form-input::placeholder { color: var(--text-muted); }
+  .auth-divider {
+    display: flex; align-items: center; gap: 12px;
+    font-size: 12px; color: var(--text-muted); margin: 20px 0;
+  }
+  .auth-divider::before, .auth-divider::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+  .google-btn {
+    width: 100%; padding: 12px; border-radius: var(--radius-sm);
+    background: var(--bg-elevated); border: 1px solid var(--border);
+    color: var(--text-primary); font-size: 14px; font-weight: 500;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    gap: 10px; transition: all var(--transition); font-family: var(--font-body);
+    margin-bottom: 16px;
+  }
+  .google-btn:hover { background: var(--bg-hover); }
+  .auth-switch { font-size: 13px; color: var(--text-muted); text-align: center; margin-top: 20px; }
+  .auth-switch a { color: var(--accent); cursor: pointer; text-decoration: none; }
+  .auth-mode-tabs {
+    display: flex; gap: 0; margin-bottom: 28px;
+    background: var(--bg-elevated); border-radius: var(--radius-sm); padding: 4px;
+  }
+  .auth-tab {
+    flex: 1; padding: 8px; border-radius: 8px; font-size: 13px; font-weight: 500;
+    cursor: pointer; text-align: center; transition: all var(--transition);
+    color: var(--text-secondary); border: none; background: none;
+    font-family: var(--font-body);
+  }
+  .auth-tab.active { background: var(--bg-surface); color: var(--text-primary); }
+
+  /* ============================================================
+     PAGE: UPLOAD
+  ============================================================ */
+  .upload-zone {
+    border: 2px dashed rgba(232,89,58,0.4); border-radius: var(--radius-xl);
+    padding: 80px 40px; text-align: center;
+    cursor: pointer; transition: all var(--transition);
+    background: rgba(232,89,58,0.02);
+    position: relative; overflow: hidden;
+  }
+  .upload-zone:hover {
+    border-color: var(--accent); background: rgba(232,89,58,0.05);
+  }
+  .upload-icon {
+    width: 72px; height: 72px; border-radius: 20px;
+    background: var(--bg-elevated); display: flex; align-items: center;
+    justify-content: center; margin: 0 auto 20px;
+  }
+  .upload-title { font-size: 22px; font-weight: 600; margin-bottom: 8px; }
+  .upload-sub { font-size: 14px; color: var(--text-secondary); }
+  .upload-link { color: var(--accent); cursor: pointer; }
+  .upload-types { font-size: 12px; color: var(--text-muted); margin-top: 12px; }
+  .meta-panel {
+    background: var(--bg-surface); border-radius: var(--radius-lg);
+    border: 1px solid var(--border); overflow: hidden;
+  }
+  .meta-panel-header {
+    padding: 20px 24px; border-bottom: 1px solid var(--border);
+    font-size: 15px; font-weight: 600;
+  }
+  .meta-panel-body { padding: 24px; }
+  .visibility-selector {
+    display: flex; gap: 8px; margin-top: 8px;
+  }
+  .vis-btn {
+    flex: 1; padding: 10px; border-radius: var(--radius-sm);
+    background: var(--bg-elevated); border: 1px solid var(--border);
+    color: var(--text-secondary); font-size: 13px; font-weight: 500;
+    cursor: pointer; text-align: center; transition: all var(--transition);
+    font-family: var(--font-body);
+  }
+  .vis-btn.active { background: var(--accent); border-color: var(--accent); color: white; }
+  .vis-btn:hover:not(.active) { border-color: var(--border-mid); color: var(--text-primary); }
+  .progress-item {
+    background: var(--bg-surface); border: 1px solid var(--border);
+    border-radius: var(--radius-md); padding: 16px 20px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .progress-thumb {
+    width: 52px; height: 36px; border-radius: 8px;
+    background: var(--bg-elevated); flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .progress-track {
+    flex: 1; height: 4px; background: var(--bg-hover);
+    border-radius: 4px; overflow: hidden; margin-top: 8px;
+  }
+  .progress-fill { height: 100%; background: var(--accent); border-radius: 4px; }
+
+  /* ============================================================
+     PAGE: LIBRARY
+  ============================================================ */
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+    margin-bottom: 32px;
+  }
+  .stat-card {
+    background: var(--bg-surface); border: 1px solid var(--border);
+    border-radius: var(--radius-md); padding: 22px;
+    transition: border-color var(--transition);
+  }
+  .stat-card:hover { border-color: var(--border-mid); }
+  .stat-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: var(--accent-dim); display: flex; align-items: center;
+    justify-content: center; margin-bottom: 14px; color: var(--accent);
+    font-size: 16px;
+  }
+  .stat-label { font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
+  .stat-value { font-size: 24px; font-weight: 600; letter-spacing: -0.5px; }
+  .filter-tabs {
+    display: flex; gap: 6px; margin-bottom: 24px;
+  }
+  .filter-tab {
+    padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 500;
+    cursor: pointer; transition: all var(--transition);
+    color: var(--text-secondary); background: var(--bg-elevated);
+    border: 1px solid var(--border); font-family: var(--font-body);
+  }
+  .filter-tab.active { background: var(--accent); border-color: var(--accent); color: white; }
+  .filter-tab:hover:not(.active) { color: var(--text-primary); }
+  .lib-header-actions { display: flex; align-items: center; gap: 10px; }
+  .icon-btn {
+    width: 36px; height: 36px; border-radius: 9px;
+    background: var(--bg-elevated); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all var(--transition);
+  }
+  .icon-btn:hover { background: var(--bg-hover); }
+  .icon-btn.active { background: var(--bg-surface); border-color: var(--border-mid); }
+
+  /* ============================================================
+     PAGE: VIEWER
+  ============================================================ */
+  .player-container {
+    background: #000; width: 100%; aspect-ratio: 16/9;
+    border-radius: var(--radius-lg); overflow: hidden;
+    position: relative; margin-top: 32px;
+  }
+  .player-bg {
+    width: 100%; height: 100%;
+    background: linear-gradient(135deg, #0d1a0d, #0d0d1a);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .play-btn {
+    width: 72px; height: 72px; border-radius: 50%;
+    background: rgba(255,255,255,0.12); backdrop-filter: blur(12px);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all var(--transition);
+  }
+  .play-btn:hover { background: rgba(232,89,58,0.5); transform: scale(1.08); }
+  .player-controls {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    padding: 16px 24px 20px;
+    background: linear-gradient(to top, rgba(0,0,0,0.9), transparent);
+  }
+  .seekbar {
+    width: 100%; height: 4px; background: rgba(255,255,255,0.2);
+    border-radius: 4px; margin-bottom: 14px; cursor: pointer; position: relative;
+  }
+  .seekbar-fill { width: 38%; height: 100%; background: var(--accent); border-radius: 4px; }
+  .seekbar-thumb {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: white; position: absolute; top: -4px; left: 38%;
+    transform: translateX(-50%); box-shadow: 0 0 0 3px rgba(232,89,58,0.4);
+  }
+  .controls-row { display: flex; align-items: center; gap: 16px; }
+  .ctrl-btn {
+    background: none; border: none; color: rgba(255,255,255,0.8);
+    cursor: pointer; transition: color var(--transition); font-size: 13px;
+    display: flex; align-items: center; gap: 4px; font-family: var(--font-body);
+  }
+  .ctrl-btn:hover { color: white; }
+  .time-display { font-size: 13px; color: rgba(255,255,255,0.7); margin-left: 4px; }
+  .keyboard-hints {
+    display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px;
+  }
+  .kbd-hint { font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
+  .kbd { 
+    background: var(--bg-elevated); border: 1px solid var(--border);
+    border-radius: 5px; padding: 2px 7px; font-size: 11px;
+    font-family: monospace; color: var(--text-secondary);
+  }
+  .meta-panel-right {
+    background: var(--bg-surface); border-radius: var(--radius-lg);
+    border: 1px solid var(--border); padding: 24px;
+  }
+  .related-strip { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+  .related-item {
+    display: flex; gap: 12px; cursor: pointer; border-radius: var(--radius-sm);
+    padding: 8px; margin: -8px; transition: background var(--transition);
+  }
+  .related-item:hover { background: var(--bg-elevated); }
+  .related-thumb {
+    width: 88px; height: 56px; border-radius: 8px;
+    background: var(--bg-elevated); flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; opacity: 0.4;
+  }
+  .related-info { flex: 1; }
+  .related-title { font-size: 13px; font-weight: 500; color: var(--text-primary); line-height: 1.4; }
+  .related-meta { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+
+  /* ============================================================
+     PAGE: DISCOVER / SEARCH
+  ============================================================ */
+  .search-bar-large {
+    width: 100%; padding: 16px 20px; border-radius: var(--radius-md);
+    background: var(--bg-surface); border: 1px solid var(--border);
+    color: var(--text-primary); font-size: 15px; font-family: var(--font-body);
+    outline: none; transition: border-color var(--transition);
+  }
+  .search-bar-large:focus { border-color: var(--accent); }
+  .search-bar-large::placeholder { color: var(--text-muted); }
+  .search-row { display: flex; gap: 12px; margin-bottom: 24px; }
+  .filters-btn {
+    padding: 0 20px; border-radius: var(--radius-md);
+    background: var(--bg-surface); border: 1px solid var(--border);
+    color: var(--text-secondary); font-size: 14px; font-weight: 500;
+    cursor: pointer; display: flex; align-items: center; gap: 8px;
+    transition: all var(--transition); white-space: nowrap; font-family: var(--font-body);
+  }
+  .filters-btn:hover { border-color: var(--border-mid); color: var(--text-primary); }
+  .sort-tabs { display: flex; gap: 6px; margin-bottom: 28px; }
+  .results-count { font-size: 13px; color: var(--text-muted); margin-bottom: 20px; }
+
+  /* ============================================================
+     PAGE: SETTINGS
+  ============================================================ */
+  .settings-layout { display: flex; gap: 28px; padding: 36px 0; }
+  .settings-nav {
+    width: 220px; flex-shrink: 0;
+  }
+  .settings-nav-inner {
+    background: var(--bg-surface); border-radius: var(--radius-lg);
+    border: 1px solid var(--border); padding: 8px; position: sticky; top: 80px;
+  }
+  .settings-nav-item {
+    padding: 10px 14px; border-radius: var(--radius-sm);
+    font-size: 14px; font-weight: 500; color: var(--text-secondary);
+    cursor: pointer; transition: all var(--transition);
+    display: flex; align-items: center; gap: 10px;
+    border: none; background: none; width: 100%; text-align: left;
+    font-family: var(--font-body);
+  }
+  .settings-nav-item:hover { color: var(--text-primary); background: var(--bg-elevated); }
+  .settings-nav-item.active { color: var(--text-primary); background: var(--accent); }
+  .settings-content { flex: 1; }
+  .settings-panel {
+    background: var(--bg-surface); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 28px; margin-bottom: 20px;
+  }
+  .settings-panel-title {
+    font-size: 16px; font-weight: 600; margin-bottom: 22px;
+    padding-bottom: 16px; border-bottom: 1px solid var(--border);
+  }
+  .settings-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 0; border-bottom: 1px solid var(--border);
+  }
+  .settings-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .settings-row-info {}
+  .settings-row-label { font-size: 14px; font-weight: 500; color: var(--text-primary); }
+  .settings-row-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .toggle {
+    width: 44px; height: 24px; border-radius: 12px;
+    cursor: pointer; position: relative; transition: background var(--transition);
+    flex-shrink: 0;
+  }
+  .toggle.on { background: var(--accent); }
+  .toggle.off { background: var(--bg-hover); border: 1px solid var(--border-mid); }
+  .toggle-thumb {
+    width: 18px; height: 18px; border-radius: 50%; background: white;
+    position: absolute; top: 3px; transition: left var(--transition);
+  }
+  .toggle.on .toggle-thumb { left: 23px; }
+  .toggle.off .toggle-thumb { left: 3px; }
+  .device-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px; background: var(--bg-elevated); border-radius: var(--radius-md);
+    border: 1px solid var(--border); margin-bottom: 10px;
+  }
+  .device-item:last-child { margin-bottom: 0; }
+  .device-info { display: flex; align-items: center; gap: 14px; }
+  .device-icon {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: var(--bg-surface); display: flex; align-items: center; justify-content: center;
+    color: var(--text-secondary);
+  }
+  .device-name { font-size: 14px; font-weight: 500; }
+  .device-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .current-badge {
+    padding: 4px 10px; border-radius: 6px;
+    background: var(--accent-dim); color: var(--accent);
+    font-size: 12px; font-weight: 500;
+  }
+  .theme-cards { display: flex; gap: 14px; margin-top: 4px; }
+  .theme-card {
+    flex: 1; border-radius: var(--radius-md); overflow: hidden;
+    border: 2px solid transparent; cursor: pointer; transition: all var(--transition);
+  }
+  .theme-card.active { border-color: var(--accent); }
+  .theme-preview { height: 100px; }
+  .theme-preview.dark { background: #111; }
+  .theme-preview.light { background: #f5f5f5; }
+  .theme-label { padding: 10px 14px; background: var(--bg-elevated); text-align: center; }
+  .theme-label-name { font-size: 13px; font-weight: 500; }
+  .theme-label-sub { font-size: 11px; color: var(--text-muted); }
+  .storage-bar-track {
+    height: 6px; background: var(--bg-elevated); border-radius: 4px;
+    overflow: hidden; margin: 12px 0;
+  }
+  .storage-bar-fill { height: 100%; background: var(--accent); border-radius: 4px; }
+  .storage-breakdown { margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .storage-row { display: flex; align-items: center; justify-content: space-between; }
+  .storage-row-label { font-size: 13px; color: var(--text-secondary); }
+  .storage-row-val { font-size: 13px; font-weight: 500; }
+  .sign-out-area { display: flex; justify-content: flex-end; margin-top: 8px; }
+  .visibility-group { display: flex; gap: 8px; margin-top: 8px; }
+  .vis-opt {
+    flex: 1; padding: 10px; text-align: center; border-radius: var(--radius-sm);
+    background: var(--bg-elevated); border: 1px solid var(--border);
+    font-size: 13px; font-weight: 500; cursor: pointer;
+    transition: all var(--transition); color: var(--text-secondary);
+    font-family: var(--font-body);
+  }
+  .vis-opt.active { background: var(--accent); border-color: var(--accent); color: white; }
+
+  /* ── FOOTER SPACER ── */
+  .page-footer { height: 80px; }
+
+  /* ── LANDSCAPE MOUNTAIN SVG PLACEHOLDER ── */
+  .landscape-svg {
+    width: 100%; height: 100%; position: absolute; inset: 0;
+    opacity: 0.5;
+  }
+
+  /* Notification */
+  .toast {
+    position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%);
+    background: var(--bg-elevated); border: 1px solid var(--border-mid);
+    border-radius: var(--radius-md); padding: 14px 20px;
+    display: flex; align-items: center; gap: 10px;
+    font-size: 14px; color: var(--text-primary);
+    box-shadow: var(--shadow-float); z-index: 9999;
+    opacity: 0; pointer-events: none;
+    transition: opacity 300ms;
+  }
+  .toast.show { opacity: 1; }
+  .toast-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg-void); }
+  ::-webkit-scrollbar-thumb { background: var(--bg-elevated); border-radius: 3px; }
+
+  /* Page transitions */
+  .page { animation: fadeIn 200ms ease-out; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Landscape art for cards */
+  .art-mountain {
+    background: linear-gradient(to bottom, #2a3a4a 0%, #1a2a1a 50%, #0d1508 100%);
+    width: 100%; height: 100%;
+  }
+  .art-city { background: linear-gradient(to bottom, #0a0a1a 0%, #1a1a3a 40%, #0d0820 100%); width: 100%; height: 100%; }
+  .art-forest { background: linear-gradient(to bottom, #1a2a1a 0%, #0d1508 60%, #080d05 100%); width: 100%; height: 100%; }
+  .art-aerial { background: linear-gradient(to bottom, #203040 0%, #102030 50%, #0a1520 100%); width: 100%; height: 100%; }
+  .art-valley { background: linear-gradient(to bottom, #2a3020 0%, #1a2010 50%, #0d1008 100%); width: 100%; height: 100%; }
+  .art-fog { background: linear-gradient(to bottom, #303030 0%, #202020 50%, #141414 100%); width: 100%; height: 100%; }
+  .art-peak { background: linear-gradient(to bottom, #384540 0%, #1a2520 50%, #0d1510 100%); width: 100%; height: 100%; }
+  .art-night { background: linear-gradient(to bottom, #05050f 0%, #0a0a1f 40%, #050510 100%); width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+
+<!-- ── TOAST ── -->
+<div class="toast" id="toast">
+  <div class="toast-dot"></div>
+  <span id="toast-msg">Saved</span>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     NAV (hidden on login)
+══════════════════════════════════════════════ -->
+<nav id="main-nav">
+  <a class="nav-logo" onclick="navigate('home')">
+    <div class="nav-logo-icon">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+        <rect x="2" y="3" width="12" height="10" rx="2" stroke="white" stroke-width="1.5"/>
+        <path d="M6 6L11 8L6 10V6Z" fill="white"/>
+      </svg>
+    </div>
+    MyTube
+  </a>
+  <div class="nav-links">
+    <button class="nav-link active" id="nav-home" onclick="navigate('home')">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M1 6L7 1L13 6V13H9V9H5V13H1V6Z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+      Home
+    </button>
+    <button class="nav-link" id="nav-discover" onclick="navigate('discover')">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="6" cy="6" r="4.5" stroke="currentColor" stroke-width="1.3"/><path d="M9.5 9.5L13 13" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+      Discover
+    </button>
+    <button class="nav-link" id="nav-upload" onclick="navigate('upload')">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 9V2M4 5L7 2L10 5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 10V12H12V10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+      Upload
+    </button>
+    <button class="nav-link" id="nav-library" onclick="navigate('library')">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="1" y="1" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="8" y="1" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="1" y="8" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="8" y="8" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/></svg>
+      Library
+    </button>
+    <button class="nav-link" id="nav-settings" onclick="navigate('settings')">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="2" stroke="currentColor" stroke-width="1.3"/><path d="M7 1V2.5M7 11.5V13M13 7H11.5M2.5 7H1M11.24 2.76L10.18 3.82M3.82 10.18L2.76 11.24M11.24 11.24L10.18 10.18M3.82 3.82L2.76 2.76" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+      Settings
+    </button>
+  </div>
+  <div class="nav-right">
+    <div class="avatar" onclick="navigate('settings')">J</div>
+  </div>
+</nav>
+
+<!-- ══════════════════════════════════════════════
+     PAGE: HOME
+══════════════════════════════════════════════ -->
+<div class="page active" id="page-home">
+  <div class="page-content">
+    <div class="container">
+
+      <!-- Hero Banner -->
+      <div class="hero-banner" onclick="navigate('viewer')">
+        <div class="hero-bg">
+          <div class="hero-mountain"></div>
+          <svg class="landscape-svg" viewBox="0 0 860 440" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#c4b898" stop-opacity="0.35"/>
+                <stop offset="60%" stop-color="#8a9e7a" stop-opacity="0.2"/>
+                <stop offset="100%" stop-color="#2a3a1a" stop-opacity="0.4"/>
+              </linearGradient>
+            </defs>
+            <rect width="860" height="440" fill="url(#sky)"/>
+            <polygon points="0,440 120,180 220,280 340,140 480,220 600,100 720,200 860,160 860,440" fill="#1a2a10" opacity="0.8"/>
+            <polygon points="0,440 80,240 160,310 280,200 400,270 520,150 640,240 760,180 860,220 860,440" fill="#0d1a08" opacity="0.9"/>
+            <polygon points="0,440 0,320 60,290 100,310 140,280 180,300 860,440" fill="#080f05" opacity="1"/>
+          </svg>
+        </div>
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+          <div class="hero-tag">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><polygon points="6,1 7.5,4.5 11,5 8.5,7.5 9,11 6,9.5 3,11 3.5,7.5 1,5 4.5,4.5" fill="currentColor"/></svg>
+            Featured
+          </div>
+          <div class="hero-title">Mountain Journey</div>
+          <div class="hero-desc">An immersive journey through stunning alpine landscapes and natural wonders at golden hour.</div>
+          <button class="btn btn-primary" onclick="event.stopPropagation(); navigate('viewer')">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><polygon points="3,2 11,7 3,12" fill="white"/></svg>
+            Watch Now
+          </button>
+        </div>
+      </div>
+
+      <!-- Continue Watching -->
+      <div class="section">
+        <div class="section-header">
+          <div class="section-title">Continue Watching</div>
+          <div class="view-all">View All</div>
+        </div>
+        <div class="grid-4">
+          <div class="media-card" onclick="navigate('viewer')">
+            <div class="media-thumb"><div class="art-mountain"></div><div class="duration-badge"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="currentColor" stroke-width="1"/><path d="M5 3V5L6.5 6.5" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg> 8:45</div><div class="lock-badge"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="2" y="5" width="8" height="6" rx="1.5" stroke="white" stroke-width="1.2"/><path d="M4 5V4a2 2 0 014 0v1" stroke="white" stroke-width="1.2" stroke-linecap="round"/></svg></div><div class="progress-bar" style="width:62%"></div></div>
+            <div class="card-meta"><div class="card-title">Alpine Adventure</div><div class="card-sub">6:12 remaining</div></div>
+          </div>
+          <div class="media-card" onclick="navigate('viewer')">
+            <div class="media-thumb"><div class="art-city"></div><div class="duration-badge"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="currentColor" stroke-width="1"/><path d="M5 3V5L6.5 6.5" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg> 5:20</div><div class="lock-badge"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="2" y="5" width="8" height="6" rx="1.5" stroke="white" stroke-width="1.2"/><path d="M4 5V4a2 2 0 014 0v1" stroke="white" stroke-width="1.2" stroke-linecap="round"/></svg></div><div class="progress-bar" style="width:28%"></div></div>
+            <div class="card-meta"><div class="card-title">City Lights</div><div class="card-sub">3:44 remaining</div></div>
+          </div>
+          <div class="media-card" onclick="navigate('viewer')">
+            <div class="media-thumb"><div class="art-forest"></div><div class="duration-badge"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="currentColor" stroke-width="1"/><path d="M5 3V5L6.5 6.5" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg> 6:12</div></div>
+            <div class="card-meta"><div class="card-title">Forest Stream</div><div class="card-sub">5:02 remaining</div></div>
+          </div>
+          <div class="media-card" onclick="navigate('viewer')">
+            <div class="media-thumb"><div class="art-aerial"></div><div class="duration-badge"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="currentColor" stroke-width="1"/><path d="M5 3V5L6.5 6.5" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg> 10:30</div></div>
+            <div class="card-meta"><div class="card-title">Aerial Mountains</div><div class="card-sub">Just started</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- My Collections -->
+      <div class="section">
+        <div class="section-header">
+          <div class="section-title">My Collections</div>
+          <div class="view-all" onclick="navigate('library')">View All</div>
+        </div>
+        <div class="grid-3">
+          <div class="collection-card" onclick="navigate('library')">
+            <div class="collection-bg" style="background:linear-gradient(135deg,#2a3a2a,#1a2010);">
+              <svg width="100%" height="100%" viewBox="0 0 400 225" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+                <polygon points="0,225 80,80 160,140 250,60 340,110 400,80 400,225" fill="#1a2a10" opacity="0.9"/>
+                <polygon points="0,225 0,160 60,140 120,160 200,120 280,150 360,130 400,145 400,225" fill="#0d1508" opacity="1"/>
+              </svg>
+            </div>
+            <div class="collection-overlay"><div class="collection-title">Travel Memories</div></div>
+            <div class="duration-badge" style="top:10px;right:10px;bottom:auto;position:absolute;"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="currentColor" stroke-width="1"/><path d="M5 3V5L6.5 6.5" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg> 24:15</div>
+          </div>
+          <div class="collection-card" onclick="navigate('library')">
+            <div class="collection-bg" style="background:linear-gradient(135deg,#0a0a1a,#1a1a3a);">
+              <svg width="100%" height="100%" viewBox="0 0 400 225" xmlns="http://www.w3.org/2000/svg">
+                <rect width="400" height="225" fill="#05050f"/>
+                <rect x="40" y="60" width="30" height="165" fill="#1a1a3a" opacity="0.8"/>
+                <rect x="80" y="40" width="25" height="185" fill="#252545" opacity="0.7"/>
+                <rect x="115" y="70" width="35" height="155" fill="#1a1a3a" opacity="0.8"/>
+                <rect x="160" y="30" width="20" height="195" fill="#303060" opacity="0.6"/>
+              </svg>
+            </div>
+            <div class="collection-overlay"><div class="collection-title">Urban Exploration</div></div>
+            <div class="duration-badge" style="top:10px;right:10px;bottom:auto;position:absolute;"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="currentColor" stroke-width="1"/><path d="M5 3V5L6.5 6.5" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg> 15:45</div>
+          </div>
+          <div class="collection-card" onclick="navigate('library')">
+            <div class="collection-bg" style="background:linear-gradient(135deg,#203020,#102010);">
+              <svg width="100%" height="100%" viewBox="0 0 400 225" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+                <polygon points="0,225 100,100 180,150 280,80 400,120 400,225" fill="#1a2a10" opacity="0.9"/>
+              </svg>
+            </div>
+            <div class="collection-overlay"><div class="collection-title">Nature Collection</div></div>
+            <div class="duration-badge" style="top:10px;right:10px;bottom:auto;position:absolute;"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="currentColor" stroke-width="1"/><path d="M5 3V5L6.5 6.5" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg> 18:20</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Private Vault -->
+      <div class="section">
+        <div class="section-header">
+          <div class="section-title" style="display:flex;align-items:center;gap:8px;">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="3" y="7" width="10" height="8" rx="2" stroke="#e8593a" stroke-width="1.5"/><path d="M5 7V5.5a3 3 0 016 0V7" stroke="#e8593a" stroke-width="1.5" stroke-linecap="round"/></svg>
+            Private Vault
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="vault-card" onclick="navigate('viewer')">
+            <div class="art-fog" style="border-radius:var(--radius-md);"></div>
+            <div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,0.7),transparent);border-radius:var(--radius-md);display:flex;align-items:flex-end;padding:12px;">
+              <div>
+                <div style="font-size:13px;font-weight:500;">Personal Archive</div>
+                <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">32:10</div>
+              </div>
+            </div>
+            <div class="lock-badge"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="2" y="5" width="8" height="6" rx="1.5" stroke="white" stroke-width="1.2"/><path d="M4 5V4a2 2 0 014 0v1" stroke="white" stroke-width="1.2" stroke-linecap="round"/></svg></div>
+          </div>
+          <div class="vault-card" onclick="navigate('viewer')">
+            <div class="art-aerial" style="border-radius:var(--radius-md);"></div>
+            <div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,0.7),transparent);border-radius:var(--radius-md);display:flex;align-items:flex-end;padding:12px;">
+              <div>
+                <div style="font-size:13px;font-weight:500;">Private Moments</div>
+                <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">9:45</div>
+              </div>
+            </div>
+            <div class="lock-badge"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="2" y="5" width="8" height="6" rx="1.5" stroke="white" stroke-width="1.2"/><path d="M4 5V4a2 2 0 014 0v1" stroke="white" stroke-width="1.2" stroke-linecap="round"/></svg></div>
+          </div>
+          <div class="vault-add" onclick="navigate('upload')">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5"/><path d="M12 8V16M8 12H16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            Add to Vault
+          </div>
+        </div>
+      </div>
+
+      <div class="page-footer"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     PAGE: LOGIN
+══════════════════════════════════════════════ -->
+<div class="page" id="page-login" style="display:none;min-height:100vh;">
+  <div style="display:flex;min-height:100vh;">
+    <div class="login-left">
+      <div class="login-left-content">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:52px;">
+          <div class="nav-logo-icon" style="width:36px;height:36px;border-radius:10px;">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2" y="3" width="12" height="10" rx="2" stroke="white" stroke-width="1.5"/><path d="M6 6L11 8L6 10V6Z" fill="white"/></svg>
+          </div>
+          <span style="font-size:18px;font-weight:600;">MyTube</span>
+        </div>
+        <div class="login-art-title">Your private<br>media <span>universe.</span></div>
+        <div class="login-art-desc">A personal streaming workspace built for how you actually create and consume media — calm, focused, and entirely yours.</div>
+        <div style="margin-top:48px;display:flex;flex-direction:column;gap:14px;">
+          <div style="display:flex;align-items:center;gap:12px;font-size:13px;color:var(--text-secondary);">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8L6.5 11.5L13 5" stroke="#e8593a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            End-to-end encrypted storage
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;font-size:13px;color:var(--text-secondary);">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8L6.5 11.5L13 5" stroke="#e8593a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Cross-device streaming
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;font-size:13px;color:var(--text-secondary);">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8L6.5 11.5L13 5" stroke="#e8593a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Private vault with pin-lock
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="login-right">
+      <div class="auth-form">
+        <div class="auth-logo">
+          <div class="auth-logo-icon">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2" y="3" width="12" height="10" rx="2" stroke="white" stroke-width="1.5"/><path d="M6 6L11 8L6 10V6Z" fill="white"/></svg>
+          </div>
+          <span class="auth-logo-text">MyTube</span>
+        </div>
+        <div class="auth-mode-tabs">
+          <button class="auth-tab active" onclick="this.parentElement.querySelectorAll('.auth-tab').forEach(t=>t.classList.remove('active'));this.classList.add('active');">Sign In</button>
+          <button class="auth-tab" onclick="this.parentElement.querySelectorAll('.auth-tab').forEach(t=>t.classList.remove('active'));this.classList.add('active');">Create Account</button>
+        </div>
+        <button class="google-btn">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M15.68 8.18c0-.57-.05-1.12-.15-1.64H8v3.09h4.31a3.68 3.68 0 01-1.6 2.42v2.01h2.59c1.52-1.4 2.38-3.46 2.38-5.88z" fill="#4285F4"/><path d="M8 16c2.16 0 3.97-.72 5.3-1.94l-2.59-2.01c-.72.48-1.64.76-2.71.76-2.08 0-3.85-1.41-4.48-3.3H.86v2.07A8 8 0 008 16z" fill="#34A853"/><path d="M3.52 9.51A4.8 4.8 0 013.27 8c0-.52.09-1.03.25-1.51V4.42H.86A8 8 0 000 8c0 1.29.31 2.52.86 3.58l2.66-2.07z" fill="#FBBC05"/><path d="M8 3.19c1.17 0 2.22.4 3.05 1.2l2.28-2.28C11.97.72 10.16 0 8 0A8 8 0 00.86 4.42l2.66 2.07C4.15 4.6 5.92 3.19 8 3.19z" fill="#EA4335"/></svg>
+          Continue with Google
+        </button>
+        <div class="auth-divider">or</div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input class="form-input" type="email" placeholder="you@example.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input class="form-input" type="password" placeholder="••••••••">
+        </div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;padding:13px;" onclick="navigate('home')">Sign In</button>
+        <div class="auth-switch">Don't have an account? <a onclick="">Create one</a></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     PAGE: UPLOAD
+══════════════════════════════════════════════ -->
+<div class="page" id="page-upload">
+  <div class="page-content">
+    <div class="container">
+      <div class="section">
+        <div style="margin-bottom:28px;">
+          <h1 style="font-size:30px;font-weight:600;letter-spacing:-0.5px;margin-bottom:6px;">Upload Media</h1>
+          <p style="font-size:14px;color:var(--text-secondary);">Share your videos and photos to your personal cloud</p>
+        </div>
+
+        <div class="upload-zone">
+          <div class="upload-icon">
+            <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><path d="M14 18V8M9 13L14 8L19 13" stroke="#e8593a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 20V23H23V20" stroke="#e8593a" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </div>
+          <div class="upload-title">Drag and drop files</div>
+          <div class="upload-sub">or <span class="upload-link">browse from your device</span></div>
+          <div class="upload-types">Videos · Images</div>
+        </div>
+
+        <!-- Upload progress item -->
+        <div style="margin-top:20px;display:flex;flex-direction:column;gap:12px;">
+          <div class="progress-item">
+            <div class="progress-thumb">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="2" y="3" width="16" height="14" rx="2" stroke="#e8593a" stroke-width="1.3"/><path d="M8 8L13 10L8 12V8Z" fill="#e8593a"/></svg>
+            </div>
+            <div style="flex:1;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <span style="font-size:13px;font-weight:500;">mountain_trail_4k.mp4</span>
+                <span style="font-size:12px;color:var(--accent);">78%</span>
+              </div>
+              <div class="progress-track"><div class="progress-fill" style="width:78%"></div></div>
+              <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">1.4 GB of 1.8 GB · 2m left</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Meta + visibility -->
+        <div style="display:grid;grid-template-columns:1fr 360px;gap:20px;margin-top:28px;">
+          <div class="meta-panel">
+            <div class="meta-panel-header">File Details</div>
+            <div class="meta-panel-body" style="display:flex;flex-direction:column;gap:16px;">
+              <div class="form-group" style="margin:0;">
+                <label class="form-label">Title</label>
+                <input class="form-input" type="text" value="Mountain Trail 4K">
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label class="form-label">Description</label>
+                <textarea class="form-input" rows="3" style="resize:none;" placeholder="Add a description..."></textarea>
+              </div>
+              <div>
+                <label class="form-label">Tags</label>
+                <input class="form-input" type="text" placeholder="nature, mountains, 4k...">
+              </div>
+              <button class="btn btn-primary" style="align-self:flex-start;" onclick="showToast('Upload saved!')">Save & Upload</button>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <div class="meta-panel">
+              <div class="meta-panel-header">Visibility</div>
+              <div class="meta-panel-body">
+                <div class="visibility-selector">
+                  <button class="vis-btn active" onclick="this.parentElement.querySelectorAll('.vis-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active')">Private</button>
+                  <button class="vis-btn" onclick="this.parentElement.querySelectorAll('.vis-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active')">Unlisted</button>
+                  <button class="vis-btn" onclick="this.parentElement.querySelectorAll('.vis-btn').forEach(b=>b.classList.remove('active'));this.classList.add('active')">Public</button>
+                </div>
+              </div>
+            </div>
+            <div class="meta-panel">
+              <div class="meta-panel-header">Preview</div>
+              <div style="padding:16px;">
+                <div style="border-radius:10px;overflow:hidden;aspect-ratio:16/9;background:var(--bg-elevated);display:flex;align-items:center;justify-content:center;">
+                  <svg width="32" height="32" viewBox="0 0 32 32" fill="none"><polygon points="10,8 24,16 10,24" fill="rgba(255,255,255,0.3)"/></svg>
+                </div>
+                <div style="margin-top:10px;font-size:12px;color:var(--text-muted);">mountain_trail_4k.mp4 · 1.8 GB · 4K HDR</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="page-footer"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     PAGE: LIBRARY
+══════════════════════════════════════════════ -->
+<div class="page" id="page-library">
+  <div class="page-content">
+    <div class="container">
+      <div class="section">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:24px;">
+          <div>
+            <h1 style="font-size:30px;font-weight:600;letter-spacing:-0.5px;margin-bottom:4px;">My Library</h1>
+            <p style="font-size:14px;color:var(--text-secondary);">8 items in your collection</p>
+          </div>
+          <div class="lib-header-actions">
+            <div class="icon-btn active"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="1" y="1" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="8" y="1" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="1" y="8" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="8" y="8" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/></svg></div>
+            <div class="icon-btn"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M1 3H13M1 7H13M1 11H13" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></div>
+            <button class="btn btn-ghost btn-sm" style="gap:6px;"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M1 2h10M3 6h6M5 10h2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>Filter</button>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M1 12L5 8L8 11L11 6L15 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="stat-label">Total Views</div>
+            <div class="stat-value">12.4K</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2" y="3" width="12" height="10" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M8 6V10M6 8H10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></div>
+            <div class="stat-label">Storage Used</div>
+            <div class="stat-value">24.8 GB</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="1" y="1" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="9" y="1" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="1" y="9" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.5"/><rect x="9" y="9" width="6" height="6" rx="1" stroke="currentColor" stroke-width="1.5"/></svg></div>
+            <div class="stat-label">Total Items</div>
+            <div class="stat-value">8</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M5 2V14M8 2V14" stroke="currentColor" stroke-width="1" stroke-opacity="0.4"/><path d="M2 8H14" stroke="currentColor" stroke-width="1.3"/></svg></div>
+            <div class="stat-label">This Month</div>
+            <div class="stat-value">+4</div>
+          </div>
+        </div>
+
+        <div class="filter-tabs">
+          <button class="filter-tab active" onclick="this.parentElement.querySelectorAll('.filter-tab').forEach(t=>t.classList.remove('active'));this.classList.add('active')">All</button>
+          <button class="filter-tab" onclick="this.parentElement.querySelectorAll('.filter-tab').forEach(t=>t.classList.remove('active'));this.classList.add('active')">Videos</button>
+          <button class="filter-tab" onclick="this.parentElement.querySelectorAll('.filter-tab').forEach(t=>t.classList.remove('active'));this.classList.add('active')">Images</button>
+        </div>
+
+        <div class="grid-4">
+          <div class="media-card" onclick="navigate('viewer')"><div class="media-thumb"><div class="art-mountain"></div><div class="duration-badge"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="currentColor" stroke-width="1"/><path d="M5 3V5L6.5 6.5" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg> 8:45</div><div class="lock-badge"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="2" y="5" width="8" height="6" rx="1.5" stroke="white" stroke-width="1.2"/><path d="M4 5V4a2 2 0 014 0v1" stroke="white" stroke-width="1.2" stroke-linecap="round"/></svg></div></div><div class="card-meta"><div class="card-title">Alpine Adventure</div><div class="card-sub">May 18, 2026</div></div></div>
+          <div class="media-card" onclick="navigate('viewer')"><div class="media-thumb"><div class="art-city"></div><div class="duration-badge"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="currentColor" stroke-width="1"/><path d="M5 3V5L6.5 6.5" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg> 5:20</div><div class="lock-badge"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="2" y="5" width="8" height="6" rx="1.5" stroke="white" stroke-width="1.2"/><path d="M4 5V4a2 2 0 014 0v1" stroke="white" stroke-width="1.2" stroke-linecap="round"/></svg></div></div><div class="card-meta"><div class="card-title">City Lights</div><div class="card-sub">May 15, 2026</div></div></div>
+          <div class="media-card" onclick="navigate('viewer')"><div class="media-thumb"><div class="art-forest"></div><div class="duration-badge"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="currentColor" stroke-width="1"/><path d="M5 3V5L6.5 6.5" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg> 6:12</div></div><div class="card-meta"><div class="card-title">Forest Stream</div><div class="card-sub">May 12, 2026</div></div></div>
+          <div class="media-card" onclick="navigate('viewer')"><div class="media-thumb"><div class="art-aerial"></div><div class="duration-badge"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="currentColor" stroke-width="1"/><path d="M5 3V5L6.5 6.5" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg> 10:30</div></div><div class="card-meta"><div class="card-title">Aerial Mountains</div><div class="card-sub">May 10, 2026</div></div></div>
+          <div class="media-card" onclick="navigate('viewer')"><div class="media-thumb"><div class="art-peak"></div><div class="duration-badge"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="currentColor" stroke-width="1"/><path d="M5 3V5L6.5 6.5" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg> 7:15</div></div><div class="card-meta"><div class="card-title">Mountain Peak</div><div class="card-sub">May 8, 2026</div></div></div>
+          <div class="media-card" onclick="navigate('viewer')"><div class="media-thumb"><div class="art-night"></div><div class="duration-badge"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="currentColor" stroke-width="1"/><path d="M5 3V5L6.5 6.5" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg> 4:50</div><div class="lock-badge"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="2" y="5" width="8" height="6" rx="1.5" stroke="white" stroke-width="1.2"/><path d="M4 5V4a2 2 0 014 0v1" stroke="white" stroke-width="1.2" stroke-linecap="round"/></svg></div></div><div class="card-meta"><div class="card-title">Night City</div><div class="card-sub">May 6, 2026</div></div></div>
+          <div class="media-card" onclick="navigate('viewer')"><div class="media-thumb"><div class="art-valley"></div><div class="duration-badge"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="currentColor" stroke-width="1"/><path d="M5 3V5L6.5 6.5" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg> 9:25</div></div><div class="card-meta"><div class="card-title">Valley Landscape</div><div class="card-sub">May 3, 2026</div></div></div>
+          <div class="media-card" onclick="navigate('viewer')"><div class="media-thumb"><div class="art-fog"></div><div class="duration-badge"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="currentColor" stroke-width="1"/><path d="M5 3V5L6.5 6.5" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg> 6:40</div></div><div class="card-meta"><div class="card-title">Foggy Forest</div><div class="card-sub">Apr 29, 2026</div></div></div>
+        </div>
+      </div>
+      <div class="page-footer"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     PAGE: VIEWER
+══════════════════════════════════════════════ -->
+<div class="page" id="page-viewer">
+  <div class="page-content">
+    <div class="container">
+      <div style="display:grid;grid-template-columns:1fr 320px;gap:24px;padding:28px 0;">
+        <!-- Player side -->
+        <div>
+          <div class="player-container">
+            <div class="player-bg">
+              <svg width="100%" height="100%" viewBox="0 0 760 428" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;">
+                <defs><linearGradient id="skyv" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#b8a88a" stop-opacity="0.3"/><stop offset="100%" stop-color="#2a3a1a" stop-opacity="0.5"/></linearGradient></defs>
+                <rect width="760" height="428" fill="#0d1a0d"/>
+                <rect width="760" height="428" fill="url(#skyv)"/>
+                <polygon points="0,428 100,180 200,240 320,130 460,200 580,100 680,180 760,150 760,428" fill="#1a2a10" opacity="0.9"/>
+                <polygon points="0,428 0,310 80,280 160,300 260,260 380,290 500,250 620,280 760,260 760,428" fill="#0a1208" opacity="1"/>
+              </svg>
+              <div class="play-btn" style="position:relative;z-index:2;" onclick="showToast('Playing...')">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><polygon points="8,5 19,12 8,19" fill="rgba(255,255,255,0.9)"/></svg>
+              </div>
+            </div>
+            <div class="player-controls">
+              <div class="seekbar">
+                <div class="seekbar-fill"></div>
+                <div class="seekbar-thumb"></div>
+              </div>
+              <div class="controls-row">
+                <button class="ctrl-btn">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><polygon points="4,3 12,8 4,13" fill="currentColor"/></svg>
+                </button>
+                <button class="ctrl-btn"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 2L7 7L2 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M7 2L12 7L7 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+                <span class="time-display">3:18 / 8:45</span>
+                <div style="flex:1;"></div>
+                <button class="ctrl-btn"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 2C9.76 2 12 4.24 12 7S9.76 12 7 12 2 9.76 2 7" stroke="currentColor" stroke-width="1.3"/><path d="M10 4L12 2M12 2L14 4M12 2V7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
+                <button class="ctrl-btn"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="1" y="1" width="5" height="12" rx="1" fill="currentColor" opacity="0.8"/><rect x="8" y="1" width="5" height="12" rx="1" fill="currentColor" opacity="0.8"/></svg></button>
+                <button class="ctrl-btn" style="margin-left:4px;"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 2H6V6H2V2ZM8 2H12V6H8V2ZM2 8H6V12H2V8ZM8 8H12V12H8V8Z" stroke="currentColor" stroke-width="1.2"/></svg></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Title & meta -->
+          <div style="margin-top:20px;">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;">
+              <div>
+                <h1 style="font-size:22px;font-weight:600;letter-spacing:-0.4px;margin-bottom:6px;">Mountain Journey</h1>
+                <div style="font-size:13px;color:var(--text-secondary);">8:45 · Uploaded May 18, 2026 · Private</div>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button class="btn btn-ghost btn-sm"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M8 4L4 8M4 4L8 8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>Share</button>
+                <button class="btn btn-ghost btn-sm" onclick="showToast('Added to collection')"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 2V10M2 6H10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Add to</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Keyboard hints -->
+          <div class="keyboard-hints" style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);">
+            <div class="kbd-hint"><span class="kbd">Space</span> Play/Pause</div>
+            <div class="kbd-hint"><span class="kbd">F</span> Fullscreen</div>
+            <div class="kbd-hint"><span class="kbd">←</span><span class="kbd">→</span> Seek 10s</div>
+            <div class="kbd-hint"><span class="kbd">M</span> Mute</div>
+            <div class="kbd-hint"><span class="kbd">↑</span><span class="kbd">↓</span> Volume</div>
+          </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div>
+          <div class="meta-panel-right" style="margin-bottom:16px;">
+            <div style="font-size:13px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:14px;">Details</div>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div style="display:flex;justify-content:space-between;"><span style="font-size:13px;color:var(--text-secondary);">Duration</span><span style="font-size:13px;font-weight:500;">8:45</span></div>
+              <div style="display:flex;justify-content:space-between;"><span style="font-size:13px;color:var(--text-secondary);">Resolution</span><span style="font-size:13px;font-weight:500;">4K HDR</span></div>
+              <div style="display:flex;justify-content:space-between;"><span style="font-size:13px;color:var(--text-secondary);">File size</span><span style="font-size:13px;font-weight:500;">1.8 GB</span></div>
+              <div style="display:flex;justify-content:space-between;"><span style="font-size:13px;color:var(--text-secondary);">Visibility</span><span style="font-size:13px;font-weight:500;color:var(--accent);">Private</span></div>
+            </div>
+          </div>
+          <div class="meta-panel-right">
+            <div style="font-size:13px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:14px;">Up Next</div>
+            <div class="related-strip">
+              <div class="related-item" onclick="navigate('viewer')">
+                <div class="related-thumb"><div class="art-city" style="width:100%;height:100%;border-radius:6px;"></div></div>
+                <div class="related-info"><div class="related-title">City Lights</div><div class="related-meta">5:20</div></div>
+              </div>
+              <div class="related-item" onclick="navigate('viewer')">
+                <div class="related-thumb"><div class="art-forest" style="width:100%;height:100%;border-radius:6px;"></div></div>
+                <div class="related-info"><div class="related-title">Forest Stream</div><div class="related-meta">6:12</div></div>
+              </div>
+              <div class="related-item" onclick="navigate('viewer')">
+                <div class="related-thumb"><div class="art-aerial" style="width:100%;height:100%;border-radius:6px;"></div></div>
+                <div class="related-info"><div class="related-title">Aerial Mountains</div><div class="related-meta">10:30</div></div>
+              </div>
+              <div class="related-item" onclick="navigate('viewer')">
+                <div class="related-thumb"><div class="art-peak" style="width:100%;height:100%;border-radius:6px;"></div></div>
+                <div class="related-info"><div class="related-title">Mountain Peak</div><div class="related-meta">7:15</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="page-footer"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     PAGE: DISCOVER
+══════════════════════════════════════════════ -->
+<div class="page" id="page-discover">
+  <div class="page-content">
+    <div class="container">
+      <div class="section">
+        <h1 style="font-size:30px;font-weight:600;letter-spacing:-0.5px;margin-bottom:24px;">Discover</h1>
+        <div class="search-row">
+          <input class="search-bar-large" type="text" placeholder="Search your media library...">
+          <button class="filters-btn">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M1 2h12M3 6h8M5 10h4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+            Filters
+          </button>
+        </div>
+        <div class="sort-tabs">
+          <button class="filter-tab active" onclick="this.parentElement.querySelectorAll('.filter-tab').forEach(t=>t.classList.remove('active'));this.classList.add('active')">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style="display:inline;margin-right:5px;"><circle cx="6" cy="6" r="4" stroke="currentColor" stroke-width="1.2"/><path d="M4 6.5L5.5 8L8 5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>Recent
+          </button>
+          <button class="filter-tab" onclick="this.parentElement.querySelectorAll('.filter-tab').forEach(t=>t.classList.remove('active'));this.classList.add('active')">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style="display:inline;margin-right:5px;"><path d="M1 10L4 6L7 8L10 3L12 5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>Popular
+          </button>
+        </div>
+        <div class="results-count">12 results</div>
+        <div class="grid-4">
+          <div class="media-card" onclick="navigate('viewer')"><div class="media-thumb"><div class="art-mountain"></div><div class="duration-badge"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="currentColor" stroke-width="1"/><path d="M5 3V5L6.5 6.5" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg> 8:45</div></div><div class="card-meta"><div class="card-title">Mountain Adventure</div><div class="card-sub">May 18</div></div></div>
+          <div class="media-card" onclick="navigate('viewer')"><div class="media-thumb"><div class="art-city"></div><div class="duration-badge"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="currentColor" stroke-width="1"/><path d="M5 3V5L6.5 6.5" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg> 5:20</div></div><div class="card-meta"><div class="card-title">Urban Nights</div><div class="card-sub">May 15</div></div></div>
+          <div class="media-card" onclick="navigate('viewer')"><div class="media-thumb"><div class="art-forest"></div><div class="duration-badge"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="currentColor" stroke-width="1"/><path d="M5 3V5L6.5 6.5" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg> 6:12</div></div><div class="card-meta"><div class="card-title">Forest Journey</div><div class="card-sub">May 12</div></div></div>
+          <div class="media-card" onclick="navigate('viewer')"><div class="media-thumb"><div class="art-aerial"></div><div class="duration-badge"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="currentColor" stroke-width="1"/><path d="M5 3V5L6.5 6.5" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg> 10:30</div></div><div class="card-meta"><div class="card-title">Aerial Views</div><div class="card-sub">May 10</div></div></div>
+          <div class="media-card" onclick="navigate('viewer')"><div class="media-thumb"><div class="art-peak"></div><div class="duration-badge"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="currentColor" stroke-width="1"/><path d="M5 3V5L6.5 6.5" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg> 7:15</div></div><div class="card-meta"><div class="card-title">Peak Exploration</div><div class="card-sub">May 8</div></div></div>
+          <div class="media-card" onclick="navigate('viewer')"><div class="media-thumb"><div class="art-night"></div><div class="duration-badge"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="currentColor" stroke-width="1"/><path d="M5 3V5L6.5 6.5" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg> 4:50</div></div><div class="card-meta"><div class="card-title">City Skyline</div><div class="card-sub">May 6</div></div></div>
+          <div class="media-card" onclick="navigate('viewer')"><div class="media-thumb"><div class="art-valley"></div><div class="duration-badge"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="currentColor" stroke-width="1"/><path d="M5 3V5L6.5 6.5" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg> 9:25</div><div class="lock-badge"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="2" y="5" width="8" height="6" rx="1.5" stroke="white" stroke-width="1.2"/><path d="M4 5V4a2 2 0 014 0v1" stroke="white" stroke-width="1.2" stroke-linecap="round"/></svg></div></div><div class="card-meta"><div class="card-title">Valley Landscape</div><div class="card-sub">May 3</div></div></div>
+          <div class="media-card" onclick="navigate('viewer')"><div class="media-thumb"><div class="art-fog"></div><div class="duration-badge"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><circle cx="5" cy="5" r="4" stroke="currentColor" stroke-width="1"/><path d="M5 3V5L6.5 6.5" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></svg> 6:40</div></div><div class="card-meta"><div class="card-title">Misty Forest</div><div class="card-sub">Apr 29</div></div></div>
+        </div>
+      </div>
+      <div class="page-footer"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     PAGE: SETTINGS
+══════════════════════════════════════════════ -->
+<div class="page" id="page-settings">
+  <div class="page-content">
+    <div class="container">
+      <div style="padding-top:28px;margin-bottom:4px;">
+        <h1 style="font-size:30px;font-weight:600;letter-spacing:-0.5px;">Settings</h1>
+      </div>
+      <div class="settings-layout">
+        <!-- Settings Nav -->
+        <div class="settings-nav">
+          <div class="settings-nav-inner">
+            <button class="settings-nav-item active" id="snav-account" onclick="showSettingsPanel('account')">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="5" r="3" stroke="currentColor" stroke-width="1.3"/><path d="M1 13c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+              Account
+            </button>
+            <button class="settings-nav-item" id="snav-privacy" onclick="showSettingsPanel('privacy')">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="2" y="6" width="10" height="7" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M5 6V4.5a2 2 0 014 0V6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+              Privacy
+            </button>
+            <button class="settings-nav-item" id="snav-storage" onclick="showSettingsPanel('storage')">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="1" y="3" width="12" height="8" rx="2" stroke="currentColor" stroke-width="1.3"/><path d="M4 7H10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+              Storage
+            </button>
+            <button class="settings-nav-item" id="snav-notifications" onclick="showSettingsPanel('notifications')">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1v1M7 12v1M2 7c0-2.76 2.24-5 5-5s5 2.24 5 5v2H2V7z" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+              Notifications
+            </button>
+            <button class="settings-nav-item" id="snav-appearance" onclick="showSettingsPanel('appearance')">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.3"/><path d="M7 4V7L9 9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+              Appearance
+            </button>
+            <button class="settings-nav-item" id="snav-devices" onclick="showSettingsPanel('devices')">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="1" y="2" width="12" height="9" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M4 13h6M7 11v2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+              Devices
+            </button>
+          </div>
+        </div>
+
+        <!-- Settings Content -->
+        <div class="settings-content">
+
+          <!-- ACCOUNT -->
+          <div id="spanel-account">
+            <div class="settings-panel">
+              <div class="settings-panel-title">Profile Information</div>
+              <div style="display:flex;flex-direction:column;gap:16px;">
+                <div class="form-group" style="margin:0;">
+                  <label class="form-label">Display Name</label>
+                  <input class="form-input" type="text" value="John Doe">
+                </div>
+                <div class="form-group" style="margin:0;">
+                  <label class="form-label">Email</label>
+                  <input class="form-input" type="email" value="john@example.com">
+                </div>
+                <button class="btn btn-primary" style="align-self:flex-start;" onclick="showToast('Profile updated')">Save Changes</button>
+              </div>
+            </div>
+            <div class="settings-panel">
+              <div class="settings-panel-title">Change Password</div>
+              <div style="display:flex;flex-direction:column;gap:16px;">
+                <div class="form-group" style="margin:0;">
+                  <label class="form-label">Current Password</label>
+                  <input class="form-input" type="password" value="••••••••">
+                </div>
+                <div class="form-group" style="margin:0;">
+                  <label class="form-label">New Password</label>
+                  <input class="form-input" type="password" placeholder="Min. 8 characters">
+                </div>
+                <button class="btn btn-primary" style="align-self:flex-start;" onclick="showToast('Password updated')">Update Password</button>
+              </div>
+            </div>
+            <div class="sign-out-area">
+              <button class="btn btn-ghost" style="display:flex;align-items:center;gap:8px;color:var(--accent);border-color:rgba(232,89,58,0.3);" onclick="navigate('login')">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M5 2H2a1 1 0 00-1 1v8a1 1 0 001 1h3M9 10l3-3-3-3M12 7H5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Sign Out
+              </button>
+            </div>
+          </div>
+
+          <!-- PRIVACY -->
+          <div id="spanel-privacy" style="display:none;">
+            <div class="settings-panel">
+              <div class="settings-panel-title">Privacy Settings</div>
+              <div class="settings-row">
+                <div class="settings-row-info"><div class="settings-row-label">Profile Visibility</div><div class="settings-row-desc">Make your profile visible to others</div></div>
+                <div class="toggle on" onclick="this.classList.toggle('on');this.classList.toggle('off');"><div class="toggle-thumb"></div></div>
+              </div>
+              <div class="settings-row">
+                <div class="settings-row-info"><div class="settings-row-label">Show Activity</div><div class="settings-row-desc">Display your viewing activity</div></div>
+                <div class="toggle off" onclick="this.classList.toggle('on');this.classList.toggle('off');"><div class="toggle-thumb"></div></div>
+              </div>
+            </div>
+            <div class="settings-panel">
+              <div class="settings-panel-title">Default Visibility</div>
+              <div class="visibility-group">
+                <button class="vis-opt active" onclick="this.parentElement.querySelectorAll('.vis-opt').forEach(b=>b.classList.remove('active'));this.classList.add('active')">Private</button>
+                <button class="vis-opt" onclick="this.parentElement.querySelectorAll('.vis-opt').forEach(b=>b.classList.remove('active'));this.classList.add('active')">Unlisted</button>
+                <button class="vis-opt" onclick="this.parentElement.querySelectorAll('.vis-opt').forEach(b=>b.classList.remove('active'));this.classList.add('active')">Public</button>
+              </div>
+            </div>
+            <div class="sign-out-area">
+              <button class="btn btn-ghost" style="color:var(--accent);border-color:rgba(232,89,58,0.3);" onclick="navigate('login')">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M5 2H2a1 1 0 00-1 1v8a1 1 0 001 1h3M9 10l3-3-3-3M12 7H5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Sign Out
+              </button>
+            </div>
+          </div>
+
+          <!-- STORAGE -->
+          <div id="spanel-storage" style="display:none;">
+            <div class="settings-panel">
+              <div class="settings-panel-title">Storage Usage</div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                <span style="font-size:13px;color:var(--text-secondary);">24.8 GB of 100 GB used</span>
+                <span style="font-size:13px;font-weight:600;">24.8%</span>
+              </div>
+              <div class="storage-bar-track"><div class="storage-bar-fill" style="width:24.8%"></div></div>
+              <button class="btn btn-primary btn-sm" style="margin-top:12px;">Upgrade Storage</button>
+            </div>
+            <div class="settings-panel">
+              <div class="settings-panel-title">Storage Breakdown</div>
+              <div class="storage-breakdown">
+                <div class="storage-row"><span class="storage-row-label">Videos</span><span class="storage-row-val">18.2 GB</span></div>
+                <div class="storage-row"><span class="storage-row-label">Images</span><span class="storage-row-val">4.6 GB</span></div>
+                <div class="storage-row"><span class="storage-row-label">Other</span><span class="storage-row-val">2.0 GB</span></div>
+              </div>
+            </div>
+            <div class="sign-out-area">
+              <button class="btn btn-ghost" style="color:var(--accent);border-color:rgba(232,89,58,0.3);" onclick="navigate('login')">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M5 2H2a1 1 0 00-1 1v8a1 1 0 001 1h3M9 10l3-3-3-3M12 7H5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Sign Out
+              </button>
+            </div>
+          </div>
+
+          <!-- NOTIFICATIONS -->
+          <div id="spanel-notifications" style="display:none;">
+            <div class="settings-panel">
+              <div class="settings-panel-title">Notification Preferences</div>
+              <div class="settings-row">
+                <div class="settings-row-info"><div class="settings-row-label">Upload Complete</div><div class="settings-row-desc">Notify when uploads finish</div></div>
+                <div class="toggle on" onclick="this.classList.toggle('on');this.classList.toggle('off');"><div class="toggle-thumb"></div></div>
+              </div>
+              <div class="settings-row">
+                <div class="settings-row-info"><div class="settings-row-label">Storage Alerts</div><div class="settings-row-desc">Alert when storage is low</div></div>
+                <div class="toggle on" onclick="this.classList.toggle('on');this.classList.toggle('off');"><div class="toggle-thumb"></div></div>
+              </div>
+              <div class="settings-row">
+                <div class="settings-row-info"><div class="settings-row-label">Marketing Emails</div><div class="settings-row-desc">Receive product updates</div></div>
+                <div class="toggle off" onclick="this.classList.toggle('on');this.classList.toggle('off');"><div class="toggle-thumb"></div></div>
+              </div>
+            </div>
+            <div class="sign-out-area">
+              <button class="btn btn-ghost" style="color:var(--accent);border-color:rgba(232,89,58,0.3);" onclick="navigate('login')">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M5 2H2a1 1 0 00-1 1v8a1 1 0 001 1h3M9 10l3-3-3-3M12 7H5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Sign Out
+              </button>
+            </div>
+          </div>
+
+          <!-- APPEARANCE -->
+          <div id="spanel-appearance" style="display:none;">
+            <div class="settings-panel">
+              <div class="settings-panel-title">Theme</div>
+              <div class="theme-cards">
+                <div class="theme-card active">
+                  <div class="theme-preview dark"></div>
+                  <div class="theme-label">
+                    <div class="theme-label-name">Dark</div>
+                    <div class="theme-label-sub">Current theme</div>
+                  </div>
+                </div>
+                <div class="theme-card" style="opacity:0.5;pointer-events:none;">
+                  <div class="theme-preview light"></div>
+                  <div class="theme-label">
+                    <div class="theme-label-name">Light</div>
+                    <div class="theme-label-sub">Not available</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="sign-out-area">
+              <button class="btn btn-ghost" style="color:var(--accent);border-color:rgba(232,89,58,0.3);" onclick="navigate('login')">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M5 2H2a1 1 0 00-1 1v8a1 1 0 001 1h3M9 10l3-3-3-3M12 7H5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Sign Out
+              </button>
+            </div>
+          </div>
+
+          <!-- DEVICES -->
+          <div id="spanel-devices" style="display:none;">
+            <div class="settings-panel">
+              <div class="settings-panel-title">Connected Devices</div>
+              <div class="device-item">
+                <div class="device-info">
+                  <div class="device-icon">
+                    <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><rect x="1" y="2" width="16" height="12" rx="2" stroke="currentColor" stroke-width="1.3"/><path d="M5 16h8M9 14v2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+                  </div>
+                  <div>
+                    <div class="device-name">MacBook Pro</div>
+                    <div class="device-sub">Last active: 2 minutes ago</div>
+                  </div>
+                </div>
+                <div class="current-badge">Current</div>
+              </div>
+              <div class="device-item">
+                <div class="device-info">
+                  <div class="device-icon">
+                    <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><rect x="5" y="1" width="8" height="16" rx="2" stroke="currentColor" stroke-width="1.3"/><circle cx="9" cy="14" r="1" fill="currentColor" opacity="0.5"/></svg>
+                  </div>
+                  <div>
+                    <div class="device-name">iPhone 15 Pro</div>
+                    <div class="device-sub">Last active: 1 hour ago</div>
+                  </div>
+                </div>
+                <button class="btn-danger" onclick="showToast('Device removed')">Remove</button>
+              </div>
+            </div>
+            <div class="sign-out-area">
+              <button class="btn btn-ghost" style="color:var(--accent);border-color:rgba(232,89,58,0.3);" onclick="navigate('login')">
+                <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M5 2H2a1 1 0 00-1 1v8a1 1 0 001 1h3M9 10l3-3-3-3M12 7H5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Sign Out
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+      <div class="page-footer"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const pages = ['home','login','upload','library','viewer','discover','settings'];
+  const navIds = ['home','discover','upload','library','settings'];
+
+  function navigate(page) {
+    // hide all
+    pages.forEach(p => {
+      const el = document.getElementById('page-' + p);
+      if (el) { el.classList.remove('active'); el.style.display = ''; }
+    });
+    // show target
+    const target = document.getElementById('page-' + page);
+    if (target) { target.classList.add('active'); }
+
+    // nav visibility
+    const nav = document.getElementById('main-nav');
+    if (page === 'login') {
+      nav.style.display = 'none';
+    } else {
+      nav.style.display = 'flex';
+      // update active nav link
+      navIds.forEach(id => {
+        const btn = document.getElementById('nav-' + id);
+        if (btn) btn.classList.remove('active');
+      });
+      const activeNav = document.getElementById('nav-' + page);
+      if (activeNav) activeNav.classList.add('active');
+    }
+
+    window.scrollTo(0, 0);
+  }
+
+  function showSettingsPanel(panel) {
+    ['account','privacy','storage','notifications','appearance','devices'].forEach(p => {
+      const el = document.getElementById('spanel-' + p);
+      const nav = document.getElementById('snav-' + p);
+      if (el) el.style.display = 'none';
+      if (nav) nav.classList.remove('active');
+    });
+    const target = document.getElementById('spanel-' + panel);
+    const navTarget = document.getElementById('snav-' + panel);
+    if (target) target.style.display = 'block';
+    if (navTarget) navTarget.classList.add('active');
+  }
+
+  let toastTimeout;
+  function showToast(msg) {
+    const toast = document.getElementById('toast');
+    document.getElementById('toast-msg').textContent = msg || 'Done';
+    toast.classList.add('show');
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => toast.classList.remove('show'), 2200);
+  }
+
+  // init
+  navigate('home');
+</script>
+</body>
+</html>
